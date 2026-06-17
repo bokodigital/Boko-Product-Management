@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boko · Product Import &amp; AI SEO Generator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cpath d='M6 16 H20 M14 9 L21 16 L14 23' fill='none' stroke='%23BFFC00' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  /* Boko brand palette — matched to audit.boko.com.au */
+  --lime:#BFFC00; --black:#0A0A0A; --lilac:#F8F9FC; --white:#FFFFFF;
+  --bg:#F0F2F5; --panel:#FFFFFF; --panel2:#FFFFFF; --line:#E5E7EB;
+  --text:#0A0A0A; --muted:#667085; --accent:#BFFC00; --accent2:#BFFC00;
+  --warn:#b7791f; --err:#d64535; --ok:#0A0A0A; --chip:#F0F2F5;
+  --radius:16px; --shadow:0 2px 20px rgba(0,0,0,.07);
+  --font:"Poppins",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5}
+header{padding:20px 28px;display:flex;align-items:center;gap:14px;background:transparent}
+.logo{display:flex;align-items:center;gap:9px}
+.boko-logo{display:block;height:32px;width:auto}
+header h1{font-size:12px;margin:0 0 0 auto;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--black)}
+header .tag{font-size:10px;color:var(--black);background:var(--lime);padding:4px 12px;border-radius:99px;font-weight:700;letter-spacing:.6px;text-transform:uppercase}
+header .tag.ghost{background:#E9ECF1;color:var(--muted)}
+.pill{display:inline-block;background:var(--lime);color:var(--black);padding:6px 14px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;margin-bottom:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px}
+.steps{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+.step{flex:1;min-width:120px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:12px;color:var(--muted);position:relative;box-shadow:var(--shadow)}
+.step.active{border-color:var(--lime);color:var(--text);box-shadow:0 0 0 2px var(--lime) inset}
+.step.active b{color:var(--black)}
+.step.done{border-color:var(--lime);color:var(--text)}
+.step b{display:block;font-size:11px;opacity:.85;font-weight:700;margin-bottom:2px;letter-spacing:.5px}
+.card{background:var(--panel);border:none;border-radius:var(--radius);padding:26px;margin-bottom:20px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 6px;font-size:26px;font-weight:900;letter-spacing:-.5px;line-height:1.15;color:var(--black)}
+.card p.sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+.hidden{display:none!important}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:46px;text-align:center;cursor:pointer;transition:.15s;background:var(--lilac)}
+.drop:hover,.drop.hover{border-color:var(--lime);background:#f5ffd6}
+.drop strong{font-size:15px;font-weight:700}
+.drop span{color:var(--muted);display:block;margin-top:6px;font-size:13px}
+button{font-family:var(--font);font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--white);color:var(--text);padding:10px 18px;border-radius:10px;cursor:pointer;transition:.12s}
+button:hover{border-color:var(--black)}
+button.primary{background:var(--lime);border-color:var(--lime);color:var(--black);font-weight:800;text-transform:uppercase;letter-spacing:.5px;border-radius:12px}
+button.primary:hover{filter:brightness(1.04)}
+button.ghost{background:transparent;border-color:var(--line)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+td.mono,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+select{font-family:var(--font);background:var(--white);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;min-width:180px}
+.conf{display:inline-block;min-width:42px;text-align:center;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700}
+.conf.hi{background:var(--lime);color:var(--black)}
+.conf.mid{background:#fdf2d6;color:#8a6300}
+.conf.lo{background:#fde4e1;color:#b3271a}
+.chip{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:99px;padding:3px 10px;margin:2px;font-size:12px}
+.stat{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 4px}
+.stat div{background:var(--lilac);border:1px solid var(--line);border-radius:12px;padding:14px 18px;min-width:120px}
+.stat b{display:block;font-size:26px;font-weight:900;letter-spacing:-.5px;color:var(--black)}
+.stat span{color:var(--muted);font-size:12px}
+.msg{padding:10px 13px;border-radius:10px;margin:6px 0;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.msg.err{background:#fdeceb;border:1px solid #f6cdc8;color:#7a1d13}
+.msg.warn{background:#fdf6e3;border:1px solid #f0e0b0;color:#6b4e00}
+.msg.ok{background:#f3ffcc;border:1px solid #d9f58a;color:#3a4a00}
+.bar{height:12px;background:#E9ECF1;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+.bar>i{display:block;height:100%;background:var(--lime);width:0;transition:width .2s}
+.preview-tbl{display:block;overflow:auto;max-height:380px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.preview-tbl table{min-width:900px}
+.muted{color:var(--muted)}
+.kv{font-size:12px;color:var(--muted)}
+.footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+.dlgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.dlcard{background:var(--lilac);border:1px solid var(--line);border-radius:12px;padding:18px}
+.dlcard b{font-size:14px;font-weight:700}
+.dlcard p{color:var(--muted);font-size:12px;margin:4px 0 12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" title="Boko Digital">
+    <svg class="boko-logo" viewBox="5750 -2679.9 12500 4447.2" role="img" aria-label="boko">
+      <path fill="#0A0A0A" d="M7218.1-1163.5h-880.7v-1237.2c0-203.6-103-279.3-230-279.3H5750v1516.3l293.1,0.1H5750V302c0,809.2,657.3,1465.3,1468.1,1465.3s1468.1-656,1468.1-1465.3S8029-1163.5,7218.1-1163.5z M7218.2,1181.3c-486.5,0-880.8-393.6-880.8-879.3v-879.3h880.8c486.5,0,880.8,393.6,880.8,879.3C8099.1,787.5,7704.7,1181.3,7218.2,1181.3z"/>
+      <path fill="#0A0A0A" d="M11286.9,302c0-485.6-394.3-879.3-880.8-879.3c-486.5,0-880.9,393.6-880.9,879.3s394.3,879.3,880.9,879.3C10892.6,1181.1,11286.9,787.5,11286.9,302z M11874.2,302c0,809.3-657.3,1465.3-1468.1,1465.3S8938,1111.2,8938,302c0-809.3,657.3-1465.3,1468.1-1465.3C11216.9-1163.5,11874.2-507.3,11874.2,302z"/>
+      <path fill="#BFFC00" d="M13174.5,1181.1c-14.8,0-29.6-0.7-44.1-2.1l1927.5-1923.7l-415.3-414.4L12715.2,764.6c-1.4-14.5-2.1-29.2-2.1-44v-1884.1h-587.3V720.6c0,578.1,469.4,1046.7,1048.6,1046.7H15062v-586.2H13174.5L13174.5,1181.1z"/>
+      <path fill="#0A0A0A" d="M17662.7,302c0-485.6-394.3-879.3-880.8-879.3s-880.9,393.6-880.9,879.3s394.5,879.3,880.9,879.3C17268.4,1181.3,17662.7,787.5,17662.7,302z M18250,302c0,809.3-657.3,1465.3-1468.1,1465.3c-810.9,0-1468.1-656.1-1468.1-1465.3c0-809.3,657.3-1465.3,1468.1-1465.3C17592.7-1163.5,18250-507.3,18250,302z"/>
+    </svg>
+  </div>
+  <h1>Product Import &amp; AI SEO</h1>
+</header>
+
+<div class="wrap">
+  <div class="steps" id="steps">
+    <div class="step active" data-s="1"><b>STEP 1</b>Upload file</div>
+    <div class="step" data-s="2"><b>STEP 2</b>Map columns</div>
+    <div class="step" data-s="3"><b>STEP 3</b>Review &amp; SEO</div>
+    <div class="step" data-s="4"><b>STEP 4</b>Validate</div>
+    <div class="step" data-s="5"><b>STEP 5</b>Export</div>
+  </div>
+
+  <!-- STEP 1 -->
+  <section class="card" id="card1">
+    <span class="pill">CSV → Shopify in 5 steps</span>
+    <h2>Upload your product file</h2>
+    <p class="sub">CSV, XLSX or XLS. Any column structure — no Shopify formatting required. The app detects your columns automatically.</p>
+    <div class="drop" id="drop">
+      <strong>Drop a file here or click to browse</strong>
+      <span>Supported: .csv, .xlsx, .xls</span>
+    </div>
+    <input type="file" id="file" accept=".csv,.xlsx,.xls" class="hidden">
+    <div id="uploadInfo" class="hidden" style="margin-top:16px">
+      <div class="stat">
+        <div><b id="uRows">0</b><span>rows detected</span></div>
+        <div><b id="uCols">0</b><span>columns detected</span></div>
+        <div><b id="uName" style="font-size:14px">—</b><span>file</span></div>
+      </div>
+      <div class="preview-tbl" id="rawPreview"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" id="toMap">Continue to mapping →</button>
+        <button class="ghost" id="loadSample">Load sample data</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="card hidden" id="card2">
+    <h2>Column mapping</h2>
+    <p class="sub">The app suggested Shopify fields with a confidence score. Override anything that looks wrong.</p>
+    <div class="preview-tbl">
+      <table id="mapTable">
+        <thead><tr><th>Your column</th><th>Sample value</th><th>Shopify field</th><th>Confidence</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="row spread" style="margin-top:16px">
+      <button class="ghost" id="backTo1">← Back</button>
+      <button class="primary" id="toReview">Detect variants &amp; generate SEO →</button>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="card hidden" id="card3">
+    <h2>Review products &amp; AI SEO</h2>
+    <p class="sub">Variants grouped, descriptions cleaned, and SEO content generated per product.</p>
+    <div class="stat">
+      <div><b id="rProducts">0</b><span>products</span></div>
+      <div><b id="rVariants">0</b><span>variants</span></div>
+      <div><b id="rImages">0</b><span>image rows</span></div>
+      <div><b id="rSeo">0</b><span>SEO sets generated</span></div>
+    </div>
+    <div class="preview-tbl" id="reviewPreview"></div>
+    <div class="row spread" style="margin-top:16px">
+      <button class="ghost" id="backTo2">← Back</button>
+      <button class="primary" id="toValidate">Run validation →</button>
+    </div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="card hidden" id="card4">
+    <h2>Validation report</h2>
+    <p class="sub">Issues found before export. Errors should be fixed in your source file; warnings are advisory.</p>
+    <div class="stat">
+      <div><b id="vErr" style="color:var(--err)">0</b><span>errors</span></div>
+      <div><b id="vWarn" style="color:var(--warn)">0</b><span>warnings</span></div>
+      <div><b id="vOk" style="color:var(--ok)">0</b><span>clean products</span></div>
+    </div>
+    <div id="valList" style="max-height:340px;overflow:auto;margin-top:10px"></div>
+    <div class="row spread" style="margin-top:16px">
+      <button class="ghost" id="backTo3">← Back</button>
+      <button class="primary" id="toExport">Continue to export →</button>
+    </div>
+  </section>
+
+  <!-- STEP 5 -->
+  <section class="card hidden" id="card5">
+    <h2>Export</h2>
+    <p class="sub">Download your Shopify-ready CSV and supporting reports.</p>
+    <div class="bar" id="procBarWrap" ><i id="procBar"></i></div>
+    <div class="kv" id="procText">Ready.</div>
+    <div class="dlgrid" style="margin-top:16px">
+      <div class="dlcard"><b>Shopify Product CSV</b><p>Import directly via Shopify admin → Products → Import.</p><button class="primary" data-dl="shopify">Download CSV</button></div>
+      <div class="dlcard"><b>Validation Report</b><p>All errors and warnings, per product.</p><button data-dl="validation">Download report</button></div>
+      <div class="dlcard"><b>SEO Report</b><p>Meta titles, descriptions, tags &amp; categories.</p><button data-dl="seo">Download report</button></div>
+      <div class="dlcard"><b>Mapping Template</b><p>Your column → Shopify field mapping, reusable.</p><button data-dl="mapping">Download template</button></div>
+    </div>
+    <div class="row" style="margin-top:18px">
+      <button class="ghost" id="restart">Start over with a new file</button>
+    </div>
+  </section>
+
+  <div class="footer">Boko Digital — Strategize. Execute. Deliver. · Runs entirely in your browser; your data never leaves your computer.</div>
+</div>
+
+<script>
+/* ============================ ENGINE START ============================ */
+/* Pure, DOM-free logic. Reused by the test harness in Node. */
+var Engine = (function(){
+
+  var SHOPIFY_FIELDS = [
+    "Title","Body (HTML)","Vendor","Product Category","Type","Tags",
+    "Variant SKU","Variant Barcode","Variant Price","Variant Compare At Price",
+    "Variant Inventory Qty","Variant Grams","Variant Weight Unit","Cost per item",
+    "Image Src","Image Alt Text",
+    "Option: Color","Option: Size","Option: Material","Option: Style",
+    "Google Shopping Gender","Google Shopping Age Group","Google Shopping Condition",
+    "(ignore)"
+  ];
+
+  // synonyms -> shopify field ; third element is a score bias
+  var DICT = [
+    [["title","product name","item name","name","product title","product"], "Title", 0],
+    [["body","description","desc","long description","product description","details","body html","body (html)"], "Body (HTML)", 0],
+    [["short description","summary","excerpt"], "Body (HTML)", -12],
+    [["vendor","brand","manufacturer","make","supplier"], "Vendor", 0],
+    [["category","product category","department"], "Product Category", 0],
+    [["type","product type","item type"], "Type", 0],
+    [["tags","keywords","labels"], "Tags", 0],
+    [["sku","variant sku","item code","product code","model","article"], "Variant SKU", 0],
+    [["barcode","ean","upc","gtin","isbn"], "Variant Barcode", 0],
+    [["sale price","sale","discount price","special price","now price"], "Variant Price", 2],
+    [["price","unit price","selling price","retail price"], "Variant Price", 0],
+    [["mrp","regular price","compare price","compare at price","was price","list price","rrp","original price"], "Variant Compare At Price", 0],
+    [["stock","quantity","qty","inventory","available qty","available","warehouse qty","stock qty","on hand","in stock"], "Variant Inventory Qty", 0],
+    [["weight","grams","gross weight","net weight","item weight"], "Variant Grams", 0],
+    [["cost","cost price","cost per item","buy price","wholesale"], "Cost per item", 0],
+    [["image","image url","image src","main image","photo","picture","image link","thumbnail"], "Image Src", 0],
+    [["gallery","gallery images","images","additional images","more images","image1","image2","image3","extra images"], "Image Src", -6],
+    [["alt","image alt","alt text","image alt text"], "Image Alt Text", 0],
+    [["color","colour"], "Option: Color", 0],
+    [["size"], "Option: Size", 0],
+    [["material","fabric"], "Option: Material", 0],
+    [["style","pattern","finish","variant"], "Option: Style", 0],
+    [["gender","sex"], "Google Shopping Gender", 0],
+    [["age group","age","age_group"], "Google Shopping Age Group", 0],
+    [["condition"], "Google Shopping Condition", 0]
+  ];
+
+  function norm(s){ return String(s||"").toLowerCase().replace(/[_\-./]+/g," ").replace(/\s+/g," ").trim(); }
+
+  function levRatio(a,b){
+    a=norm(a); b=norm(b);
+    if(!a||!b) return 0;
+    if(a===b) return 1;
+    var la=a.length, lb=b.length, d=[];
+    for(var i=0;i<=la;i++){d[i]=[i];}
+    for(var j=0;j<=lb;j++){d[0][j]=j;}
+    for(i=1;i<=la;i++)for(j=1;j<=lb;j++){
+      var c=a[i-1]===b[j-1]?0:1;
+      d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);
+    }
+    return 1-(d[la][lb]/Math.max(la,lb));
+  }
+
+  function detectField(header){
+    var h=norm(header);
+    var best={field:"(ignore)", conf:0};
+    for(var k=0;k<DICT.length;k++){
+      var syns=DICT[k][0], field=DICT[k][1], bias=DICT[k][2];
+      for(var s=0;s<syns.length;s++){
+        var syn=syns[s], score=0;
+        if(h===syn) score=100;
+        else if(h.indexOf(syn)>=0 || syn.indexOf(h)>=0){
+          score=78 + Math.round(levRatio(h,syn)*14);
+        } else {
+          var r=levRatio(h,syn);
+          if(r>=0.6) score=Math.round(r*70);
+        }
+        score+=bias;
+        if(score>best.conf){ best={field:field, conf:score}; }
+      }
+    }
+    best.conf=Math.max(0,Math.min(99,best.conf));
+    if(best.conf<35){ best.field="(ignore)"; }
+    return best;
+  }
+
+  function detectMapping(headers){
+    var out={};
+    headers.forEach(function(h){
+      var d=detectField(h);
+      out[h]={shopify_field:d.field, confidence:d.conf};
+    });
+    return out;
+  }
+
+  // ----- description cleaning -----
+  function cleanDescription(html){
+    if(html==null) return "";
+    var s=String(html);
+    if(!/[<][a-z!/]/i.test(s)){
+      var parts=s.split(/\r?\n\r?\n|\r?\n/).map(function(x){return x.trim();}).filter(Boolean);
+      return parts.map(function(p){return "<p>"+escapeHtml(p)+"</p>";}).join("");
+    }
+    s=s.replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,"");
+    s=s.replace(/<!--[\s\S]*?-->/g,"");
+    s=s.replace(/\sstyle\s*=\s*"(?:[^"\\]|\\.)*"/gi,"");
+    s=s.replace(/\sstyle\s*=\s*'(?:[^'\\]|\\.)*'/gi,"");
+    s=s.replace(/\sclass\s*=\s*"[^"]*"/gi,"").replace(/\sclass\s*=\s*'[^']*'/gi,"");
+    s=s.replace(/\s(id|width|height|align|bgcolor|color|face|border|cellpadding|cellspacing)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,"");
+    s=s.replace(/<\s*(b|strong)\s*>/gi,"<strong>").replace(/<\s*\/\s*(b|strong)\s*>/gi,"</strong>");
+    s=s.replace(/<\s*(div|section|article)\b[^>]*>/gi,"<p>").replace(/<\s*\/\s*(div|section|article)\s*>/gi,"</p>");
+    s=s.replace(/<\s*br\s*\/?\s*>/gi,"<br>");
+    var allow={p:1,br:1,ul:1,ol:1,li:1,h2:1,h3:1,strong:1,em:1,a:1};
+    s=s.replace(/<\s*\/?\s*([a-z0-9]+)[^>]*>/gi,function(m,tag){
+      tag=tag.toLowerCase();
+      if(tag==="h1") return m.replace(/h1/i,"h2");
+      if(allow[tag]){
+        if(/^<\s*\//.test(m)) return "</"+tag+">";
+        if(tag==="a"){ var href=(m.match(/href\s*=\s*("[^"]*"|'[^']*')/i)||[])[1]; return href?"<a href="+href+">":"<a>"; }
+        return "<"+tag+">";
+      }
+      return "";
+    });
+    s=s.replace(/(\s){2,}/g," ").replace(/(<\/p>)\s*(<p>)/g,"$1$2").trim();
+    s=s.replace(/<p>\s*<\/p>/g,"");
+    return s;
+  }
+  function escapeHtml(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+  // ----- helpers -----
+  function handleize(t){
+    return String(t||"").toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,120) || "product";
+  }
+  function num(v){
+    if(v==null) return null;
+    var m=String(v).replace(/[^0-9.\-]/g,"");
+    if(m==="") return null;
+    var n=parseFloat(m); return isNaN(n)?null:n;
+  }
+  function splitImages(v){
+    if(v==null) return [];
+    return String(v).split(/\s*[|,;\n]\s*/).map(function(x){return x.trim();})
+      .filter(function(x){return /^https?:\/\//i.test(x);});
+  }
+  function validUrl(u){ return /^https?:\/\/[^\s]+\.[^\s]+/i.test(u); }
+
+  function fieldGetters(mapping){
+    var rev={};
+    Object.keys(mapping).forEach(function(h){
+      var f=mapping[h].shopify_field;
+      if(!f||f==="(ignore)") return;
+      (rev[f]=rev[f]||[]).push(h);
+    });
+    return rev;
+  }
+  function firstVal(row, headers){
+    if(!headers) return "";
+    for(var i=0;i<headers.length;i++){ var v=row[headers[i]]; if(v!=null && String(v).trim()!=="") return String(v).trim(); }
+    return "";
+  }
+
+  // ----- price rules -----
+  function resolvePricing(row, rev){
+    var priceHeaders=rev["Variant Price"]||[];
+    var compHeaders=rev["Variant Compare At Price"]||[];
+    var price=null, comp=null;
+    priceHeaders.forEach(function(h){ var n=num(row[h]); if(n!=null && (price==null)) price=n; });
+    compHeaders.forEach(function(h){ var n=num(row[h]); if(n!=null && (comp==null)) comp=n; });
+    if(price==null && comp!=null){ price=comp; comp=null; }
+    if(comp!=null && price!=null && comp<=price) comp=null;
+    return {price:price, compareAt:comp};
+  }
+
+  // ----- option detection -----
+  function optionFields(rev){
+    return ["Option: Color","Option: Size","Option: Material","Option: Style"]
+      .filter(function(f){ return rev[f] && rev[f].length; });
+  }
+  function optLabel(f){ return f.replace("Option: ",""); }
+
+  // ----- group rows into products + variants -----
+  function buildProducts(rows, mapping){
+    var rev=fieldGetters(mapping);
+    var opts=optionFields(rev).slice(0,3);
+    var map={}; var order=[];
+    rows.forEach(function(row, idx){
+      var title=firstVal(row, rev["Title"]) || firstVal(row, rev["Variant SKU"]) || ("Untitled Product "+(idx+1));
+      var vendor=firstVal(row, rev["Vendor"]);
+      var key=norm(title)+"||"+norm(vendor);
+      if(!map[key]){
+        map[key]={
+          title:title, vendor:vendor,
+          bodyRaw:firstVal(row, rev["Body (HTML)"]),
+          category:firstVal(row, rev["Product Category"]),
+          type:firstVal(row, rev["Type"]),
+          tagsRaw:firstVal(row, rev["Tags"]),
+          gender:firstVal(row, rev["Google Shopping Gender"]),
+          ageGroup:firstVal(row, rev["Google Shopping Age Group"]),
+          condition:firstVal(row, rev["Google Shopping Condition"]),
+          optionNames:opts.map(optLabel),
+          variants:[], images:[], _imgseen:{}, _vseen:{}
+        };
+        order.push(key);
+      }
+      var p=map[key];
+      var pricing=resolvePricing(row, rev);
+      var optVals=opts.map(function(f){ return firstVal(row, rev[f]); });
+      var vkey=optVals.join("|")+"||"+firstVal(row, rev["Variant SKU"]);
+      var variant={
+        sku:firstVal(row, rev["Variant SKU"]),
+        barcode:firstVal(row, rev["Variant Barcode"]),
+        price:pricing.price, compareAt:pricing.compareAt,
+        qty:num(firstVal(row, rev["Variant Inventory Qty"])),
+        grams:num(firstVal(row, rev["Variant Grams"])),
+        cost:num(firstVal(row, rev["Cost per item"])),
+        options:optVals
+      };
+      if(!p._vseen[vkey]){ p._vseen[vkey]=1; p.variants.push(variant); }
+      var imgs=[];
+      (rev["Image Src"]||[]).forEach(function(h){ splitImages(row[h]).forEach(function(u){imgs.push(u);}); });
+      imgs.forEach(function(u){ if(!p._imgseen[u]){ p._imgseen[u]=1; p.images.push(u); } });
+    });
+    return order.map(function(k){
+      var p=map[k]; delete p._imgseen; delete p._vseen;
+      var hasOpt=p.variants.some(function(v){ return v.options.some(function(x){return x;}); });
+      if(!hasOpt){ p.optionNames=[]; }
+      p.body=cleanDescription(p.bodyRaw);
+      p.tags=normalizeTags(p.tagsRaw);
+      return p;
+    });
+  }
+
+  function normalizeTags(raw){
+    if(!raw) return [];
+    return String(raw).split(/\s*[,;|]\s*/).map(function(t){return t.trim();}).filter(Boolean);
+  }
+
+  // ----- SEO generation -----
+  var STOP={the:1,a:1,an:1,and:1,or:1,with:1,for:1,of:1,to:1,in:1,by:1,"&":1};
+  function keywords(p){
+    return norm(p.title).split(" ").filter(function(w){return w && !STOP[w] && w.length>1;});
+  }
+  function titleCase(s){ return String(s).replace(/\w\S*/g,function(t){return t.charAt(0).toUpperCase()+t.slice(1);}); }
+
+  function genSEO(p){
+    var brand=p.vendor||"";
+    var base=p.title.trim();
+    // META TITLE: include brand when it fits; hard cap 60 chars.
+    var mt=base;
+    if(brand && (base.length + brand.length + 3)<=60){ mt = base+" | "+brand; }
+    if(mt.length>60) mt=mt.slice(0,57).replace(/[\s|\-]+$/,"")+"...";
+    // META DESCRIPTION: assemble sentences, target 150-160, hard cap 160.
+    var kw=keywords(p);
+    var cat=lastCat(p.category);
+    var sentences=[
+      "Shop the "+base+(brand?(" by "+brand):"")+(cat?(", a standout in "+cat.toLowerCase()):"")+".",
+      "Premium quality and built to last.",
+      "Available now with fast shipping and easy returns.",
+      "Order yours online today and upgrade your everyday."
+    ];
+    var md="";
+    for(var si=0; si<sentences.length; si++){
+      md=(md?md+" ":"")+sentences[si];
+      if(md.length>=150) break;
+    }
+    if(md.length>160){ md=md.slice(0,157).replace(/\s+\S*$/,"").replace(/[,;:.\s]+$/,"")+"..."; }
+    var tagSet={};
+    p.tags.forEach(function(t){ tagSet[t.toLowerCase()]=t; });
+    kw.forEach(function(w){ tagSet[w]=w; });
+    if(brand) tagSet[brand.toLowerCase()]=brand;
+    if(p.category) lastCat(p.category).split(/\s+/).forEach(function(w){ w=w.toLowerCase(); if(!STOP[w]&&w.length>2) tagSet[w]=w; });
+    if(kw.length>=2){ var phrase=kw.slice(-2).join(" "); tagSet[phrase]=phrase; }
+    var tags=Object.keys(tagSet).map(function(k){return tagSet[k];}).slice(0,12);
+    var ptype = p.type || lastCat(p.category) || titleCase(kw[kw.length-1]||"") || "Product";
+    ptype=titleCase(ptype);
+    var gcat = googleCategory(p);
+    return {metaTitle:mt, metaDescription:md, tags:tags, productType:ptype, googleCategory:gcat};
+  }
+  function lastCat(c){ if(!c) return ""; return String(c).split(/\s*[>\/]\s*/).pop().trim(); }
+
+  var GMAP=[
+    [["wallet","purse","handbag","bag","clutch","backpack"], "Apparel & Accessories > Handbags, Wallets & Cases"],
+    [["shoe","sneaker","boot","sandal","heel","footwear","loafer"], "Apparel & Accessories > Shoes"],
+    [["shirt","tshirt","t-shirt","tee","top","blouse","dress","jeans","pant","trouser","jacket","coat","hoodie","sweater","apparel","clothing","skirt","short"], "Apparel & Accessories > Clothing"],
+    [["watch","jewel","ring","necklace","bracelet","earring"], "Apparel & Accessories > Jewelry"],
+    [["phone","mobile","smartphone","tablet","laptop","computer","headphone","earbud","charger","camera","speaker","electronic","tv","monitor","keyboard","mouse","audio"], "Electronics"],
+    [["sofa","chair","table","desk","furniture","bed","mattress","shelf"], "Furniture"],
+    [["mug","cup","plate","bowl","kitchen","cookware","pan","pot","utensil"], "Home & Garden > Kitchen & Dining"],
+    [["toy","game","puzzle","lego","doll"], "Toys & Games"],
+    [["cream","serum","lotion","makeup","lipstick","cosmetic","skincare","shampoo","perfume","beauty"], "Health & Beauty > Personal Care"],
+    [["supplement","vitamin","protein"], "Health & Beauty > Health Care"]
+  ];
+  function googleCategory(p){
+    var hay=norm((p.title||"")+" "+(p.category||"")+" "+(p.type||""));
+    for(var i=0;i<GMAP.length;i++){
+      var keys=GMAP[i][0];
+      for(var j=0;j<keys.length;j++){ if(hay.indexOf(keys[j])>=0) return GMAP[i][1]; }
+    }
+    return "Apparel & Accessories";
+  }
+
+  // ----- validation -----
+  function validate(products){
+    var errors=[], warnings=[], skuSeen={}, clean=0;
+    products.forEach(function(p,i){
+      var ref=p.title||("Product #"+(i+1));
+      var perr=0;
+      if(!p.title || !p.title.trim()){ errors.push({product:ref,type:"Missing Title",msg:"Product title missing"}); perr++; }
+      var hasPrice=p.variants.some(function(v){return v.price!=null;});
+      if(!hasPrice){ warnings.push({product:ref,type:"Missing Price",msg:"Price missing"}); }
+      p.variants.forEach(function(v){
+        if(v.sku){
+          if(skuSeen[v.sku]){ errors.push({product:ref,type:"Duplicate SKU",msg:"Duplicate SKU found: "+v.sku}); perr++; }
+          skuSeen[v.sku]=1;
+        }
+      });
+      p.images.forEach(function(u){ if(!validUrl(u)){ warnings.push({product:ref,type:"Invalid Image URL",msg:"Image URL inaccessible: "+u}); } });
+      if(p.optionNames.length){
+        p.variants.forEach(function(v){
+          if(v.options.some(function(x,idx){return idx<p.optionNames.length && !x;})){
+            warnings.push({product:ref,type:"Missing Variant Options",msg:"Variant option incomplete"});
+          }
+        });
+      }
+      if(perr===0) clean++;
+    });
+    return {errors:errors, warnings:warnings, clean:clean};
+  }
+
+  // ----- shopify CSV rows -----
+  var CSV_COLS=[
+    "Handle","Title","Body (HTML)","Vendor","Product Category","Type","Tags","Published",
+    "Option1 Name","Option1 Value","Option2 Name","Option2 Value","Option3 Name","Option3 Value",
+    "Variant SKU","Variant Grams","Variant Inventory Tracker","Variant Inventory Qty",
+    "Variant Inventory Policy","Variant Fulfillment Service","Variant Price","Variant Compare At Price",
+    "Variant Requires Shipping","Variant Taxable","Variant Barcode",
+    "Image Src","Image Position","Image Alt Text","Gift Card",
+    "SEO Title","SEO Description",
+    "Google Shopping / Google Product Category","Google Shopping / Gender",
+    "Google Shopping / Age Group","Google Shopping / Condition",
+    "Cost per item","Status"
+  ];
+
+  function buildCsvRows(products){
+    var rows=[];
+    products.forEach(function(p){
+      var seo=p.seo||genSEO(p);
+      p.seo=seo;
+      var handle=handleize(p.title);
+      var on=p.optionNames;
+      var maxLines=Math.max(p.variants.length, p.images.length, 1);
+      for(var i=0;i<maxLines;i++){
+        var v=p.variants[i];
+        var first=(i===0);
+        var row={};
+        CSV_COLS.forEach(function(c){row[c]="";});
+        row["Handle"]=handle;
+        if(first){
+          row["Title"]=p.title;
+          row["Body (HTML)"]=p.body;
+          row["Vendor"]=p.vendor;
+          row["Product Category"]=p.category;
+          row["Type"]=seo.productType;
+          row["Tags"]=seo.tags.join(", ");
+          row["Published"]="TRUE";
+          row["SEO Title"]=seo.metaTitle;
+          row["SEO Description"]=seo.metaDescription;
+          row["Google Shopping / Google Product Category"]=seo.googleCategory;
+          row["Google Shopping / Gender"]=p.gender||"";
+          row["Google Shopping / Age Group"]=p.ageGroup||"";
+          row["Google Shopping / Condition"]=p.condition||"new";
+          row["Gift Card"]="FALSE";
+          row["Status"]="active";
+          on.forEach(function(name,idx){ row["Option"+(idx+1)+" Name"]=name; });
+        }
+        if(v){
+          on.forEach(function(name,idx){ row["Option"+(idx+1)+" Value"]= v.options[idx]||(on.length?"Default":""); });
+          row["Variant SKU"]=v.sku;
+          row["Variant Grams"]=v.grams!=null?v.grams:0;
+          row["Variant Inventory Tracker"]="shopify";
+          row["Variant Inventory Qty"]=v.qty!=null?v.qty:0;
+          row["Variant Inventory Policy"]="deny";
+          row["Variant Fulfillment Service"]="manual";
+          row["Variant Price"]=v.price!=null?v.price:"";
+          row["Variant Compare At Price"]=v.compareAt!=null?v.compareAt:"";
+          row["Variant Requires Shipping"]="TRUE";
+          row["Variant Taxable"]="TRUE";
+          row["Variant Barcode"]=v.barcode;
+          if(v.cost!=null) row["Cost per item"]=v.cost;
+        }
+        if(p.images[i]){
+          row["Image Src"]=p.images[i];
+          row["Image Position"]=i+1;
+          row["Image Alt Text"]=p.title;
+        }
+        rows.push(row);
+      }
+    });
+    return rows;
+  }
+
+  function toCSV(rows, cols){
+    cols=cols||CSV_COLS;
+    function esc(v){ v=(v==null?"":String(v)); return /[",\n\r]/.test(v)? '"'+v.replace(/"/g,'""')+'"' : v; }
+    var out=[cols.map(esc).join(",")];
+    rows.forEach(function(r){ out.push(cols.map(function(c){return esc(r[c]);}).join(",")); });
+    return out.join("\r\n");
+  }
+
+  function generateSEOForAll(products){ products.forEach(function(p){ p.seo=genSEO(p); }); return products; }
+
+  return {
+    SHOPIFY_FIELDS:SHOPIFY_FIELDS, CSV_COLS:CSV_COLS,
+    detectMapping:detectMapping, detectField:detectField,
+    cleanDescription:cleanDescription, handleize:handleize, splitImages:splitImages,
+    buildProducts:buildProducts, genSEO:genSEO, generateSEOForAll:generateSEOForAll,
+    validate:validate, buildCsvRows:buildCsvRows, toCSV:toCSV, num:num
+  };
+})();
+if(typeof module!=="undefined"){ module.exports=Engine; }
+/* ============================ ENGINE END ============================ */
+
+/* ---- UI layer (browser only) ---- */
+if(typeof document!=="undefined"){
+(function(){
+  var state={ rows:[], headers:[], mapping:{}, products:[], validation:null };
+  function $(id){return document.getElementById(id);}
+  function show(step){
+    [1,2,3,4,5].forEach(function(n){ $("card"+n).classList.toggle("hidden", n!==step); });
+    document.querySelectorAll(".step").forEach(function(el){
+      var s=+el.dataset.s;
+      el.classList.toggle("active", s===step);
+      el.classList.toggle("done", s<step);
+    });
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  var drop=$("drop"), fileInput=$("file");
+  drop.addEventListener("click",function(){fileInput.click();});
+  drop.addEventListener("dragover",function(e){e.preventDefault();drop.classList.add("hover");});
+  drop.addEventListener("dragleave",function(){drop.classList.remove("hover");});
+  drop.addEventListener("drop",function(e){e.preventDefault();drop.classList.remove("hover");if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);});
+  fileInput.addEventListener("change",function(e){if(e.target.files[0])handleFile(e.target.files[0]);});
+
+  function handleFile(file){
+    var name=file.name.toLowerCase();
+    if(/\.(xlsx|xls)$/.test(name)){
+      var fr=new FileReader();
+      fr.onload=function(ev){
+        var wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array"});
+        var ws=wb.Sheets[wb.SheetNames[0]];
+        var data=XLSX.utils.sheet_to_json(ws,{defval:""});
+        ingest(data, file.name);
+      };
+      fr.readAsArrayBuffer(file);
+    } else {
+      Papa.parse(file,{header:true,skipEmptyLines:true,complete:function(res){ ingest(res.data, file.name); }});
+    }
+  }
+
+  function ingest(data, name){
+    if(!data || !data.length){ alert("No rows found in file."); return; }
+    state.rows=data;
+    state.headers=Object.keys(data[0]);
+    $("uRows").textContent=data.length;
+    $("uCols").textContent=state.headers.length;
+    $("uName").textContent=name;
+    renderRaw();
+    $("uploadInfo").classList.remove("hidden");
+  }
+
+  function renderRaw(){
+    var h=state.headers, rows=state.rows.slice(0,8);
+    var t="<table><thead><tr>"+h.map(function(c){return "<th>"+esc(c)+"</th>";}).join("")+"</tr></thead><tbody>";
+    rows.forEach(function(r){ t+="<tr>"+h.map(function(c){return "<td class='mono'>"+esc(trunc(r[c],40))+"</td>";}).join("")+"</tr>"; });
+    t+="</tbody></table>";
+    $("rawPreview").innerHTML=t;
+  }
+
+  $("loadSample").addEventListener("click",function(){
+    Papa.parse(SAMPLE_CSV.trim(),{header:true,skipEmptyLines:true,complete:function(res){ ingest(res.data,"sample-products.csv"); }});
+  });
+
+  $("toMap").addEventListener("click",function(){ buildMapUI(); show(2); });
+  $("backTo1").addEventListener("click",function(){show(1);});
+
+  function buildMapUI(){
+    state.mapping=Engine.detectMapping(state.headers);
+    var tb=$("mapTable").querySelector("tbody"); tb.innerHTML="";
+    state.headers.forEach(function(h){
+      var m=state.mapping[h];
+      var sample=trunc(firstSample(h),36);
+      var tr=document.createElement("tr");
+      var opts=Engine.SHOPIFY_FIELDS.map(function(f){
+        return "<option "+(f===m.shopify_field?"selected":"")+">"+esc(f)+"</option>";
+      }).join("");
+      var cc=m.confidence>=75?"hi":(m.confidence>=50?"mid":"lo");
+      tr.innerHTML="<td><b>"+esc(h)+"</b></td><td class='mono muted'>"+esc(sample)+"</td>"+
+        "<td><select data-h='"+esc(h)+"'>"+opts+"</select></td>"+
+        "<td><span class='conf "+cc+"'>"+m.confidence+"%</span></td>";
+      tb.appendChild(tr);
+    });
+    tb.querySelectorAll("select").forEach(function(sel){
+      sel.addEventListener("change",function(){ state.mapping[sel.dataset.h].shopify_field=sel.value; });
+    });
+  }
+  function firstSample(h){ for(var i=0;i<state.rows.length;i++){var v=state.rows[i][h];if(v!=null&&String(v).trim()!=="")return String(v);} return ""; }
+
+  $("toReview").addEventListener("click",function(){
+    state.products=Engine.buildProducts(state.rows, state.mapping);
+    Engine.generateSEOForAll(state.products);
+    renderReview(); show(3);
+  });
+  $("backTo2").addEventListener("click",function(){show(2);});
+
+  function renderReview(){
+    var P=state.products;
+    var variants=P.reduce(function(a,p){return a+p.variants.length;},0);
+    var images=P.reduce(function(a,p){return a+p.images.length;},0);
+    $("rProducts").textContent=P.length;
+    $("rVariants").textContent=variants;
+    $("rImages").textContent=images;
+    $("rSeo").textContent=P.length;
+    var t="<table><thead><tr><th>Title</th><th>Vendor</th><th>Variants</th><th>Meta Title</th><th>Meta Description</th><th>Tags</th><th>Google Category</th></tr></thead><tbody>";
+    P.slice(0,40).forEach(function(p){
+      var optStr=p.optionNames.length? p.optionNames.join(" / ")+" ("+p.variants.length+")" : p.variants.length;
+      t+="<tr><td><b>"+esc(p.title)+"</b></td><td>"+esc(p.vendor||"—")+"</td><td>"+optStr+"</td>"+
+         "<td>"+esc(p.seo.metaTitle)+"<div class='kv'>"+p.seo.metaTitle.length+" chars</div></td>"+
+         "<td style='max-width:260px'>"+esc(p.seo.metaDescription)+"<div class='kv'>"+p.seo.metaDescription.length+" chars</div></td>"+
+         "<td style='max-width:200px'>"+p.seo.tags.slice(0,6).map(function(x){return "<span class='chip'>"+esc(x)+"</span>";}).join("")+"</td>"+
+         "<td class='kv'>"+esc(p.seo.googleCategory)+"</td></tr>";
+    });
+    t+="</tbody></table>";
+    $("reviewPreview").innerHTML=t;
+  }
+
+  $("toValidate").addEventListener("click",function(){
+    state.validation=Engine.validate(state.products);
+    renderValidation(); show(4);
+  });
+  $("backTo3").addEventListener("click",function(){show(3);});
+
+  function renderValidation(){
+    var v=state.validation;
+    $("vErr").textContent=v.errors.length;
+    $("vWarn").textContent=v.warnings.length;
+    $("vOk").textContent=v.clean;
+    var html="";
+    if(!v.errors.length && !v.warnings.length){ html="<div class='msg ok'>✓ No issues found. Ready to export.</div>"; }
+    v.errors.slice(0,200).forEach(function(e){ html+="<div class='msg err'><b>Error</b> · "+esc(e.product)+" — "+esc(e.msg)+"</div>"; });
+    v.warnings.slice(0,200).forEach(function(w){ html+="<div class='msg warn'><b>Warning</b> · "+esc(w.product)+" — "+esc(w.msg)+"</div>"; });
+    $("valList").innerHTML=html;
+  }
+
+  $("toExport").addEventListener("click",function(){ runProcessing(); show(5); });
+  $("restart").addEventListener("click",function(){ location.reload(); });
+
+  function runProcessing(){
+    var bar=$("procBar"), txt=$("procText"), total=state.products.length, i=0;
+    bar.style.width="0%";
+    function tick(){
+      i=Math.min(total, i+Math.max(1,Math.ceil(total/40)));
+      var pct=total?Math.round(i/total*100):100;
+      bar.style.width=pct+"%";
+      txt.textContent="Processing "+i.toLocaleString()+" / "+total.toLocaleString()+" products…";
+      if(i<total){ requestAnimationFrame(tick); } else { txt.textContent="Done. "+total.toLocaleString()+" products ready for export."; }
+    }
+    tick();
+  }
+
+  document.querySelectorAll("[data-dl]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var kind=btn.dataset.dl;
+      if(kind==="shopify"){
+        var rows=Engine.buildCsvRows(state.products);
+        download("shopify-products.csv", Engine.toCSV(rows));
+      } else if(kind==="validation"){
+        download("validation-report.csv", validationCSV());
+      } else if(kind==="seo"){
+        download("seo-report.csv", seoCSV());
+      } else if(kind==="mapping"){
+        download("mapping-template.csv", mappingCSV());
+      }
+    });
+  });
+
+  function validationCSV(){
+    var v=state.va
