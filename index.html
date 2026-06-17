@@ -641,19 +641,57 @@ if(typeof document!=="undefined"){
   fileInput.addEventListener("change",function(e){if(e.target.files[0])handleFile(e.target.files[0]);});
 
   function handleFile(file){
-    var name=file.name.toLowerCase();
-    if(/\.(xlsx|xls)$/.test(name)){
-      var fr=new FileReader();
-      fr.onload=function(ev){
-        var wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array"});
-        var ws=wb.Sheets[wb.SheetNames[0]];
-        var data=XLSX.utils.sheet_to_json(ws,{defval:""});
-        ingest(data, file.name);
-      };
-      fr.readAsArrayBuffer(file);
-    } else {
-      Papa.parse(file,{header:true,skipEmptyLines:true,complete:function(res){ ingest(res.data, file.name); }});
+    try{
+      var name=(file.name||"").toLowerCase();
+      if(/\.(xlsx|xls)$/.test(name)){
+        if(typeof XLSX==="undefined"){ alert("Excel support needs an internet connection to load the spreadsheet library. Connect and reload, or save your file as CSV."); return; }
+        var fr=new FileReader();
+        fr.onerror=function(){ alert("Could not read the file."); };
+        fr.onload=function(ev){
+          try{
+            var wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array"});
+            var ws=wb.Sheets[wb.SheetNames[0]];
+            ingest(XLSX.utils.sheet_to_json(ws,{defval:""}), file.name);
+          }catch(err){ alert("Could not parse this spreadsheet: "+err.message); }
+        };
+        fr.readAsArrayBuffer(file);
+      } else {
+        var fr2=new FileReader();
+        fr2.onerror=function(){ alert("Could not read the file."); };
+        fr2.onload=function(ev){
+          try{ ingest(parseCSV(ev.target.result), file.name); }
+          catch(err){ alert("Could not parse this CSV: "+err.message); }
+        };
+        fr2.readAsText(file);
+      }
+    }catch(err){ alert("Upload failed: "+err.message); }
+  }
+
+  // Built-in RFC4180 CSV parser -> array of row objects (no external library needed)
+  function parseCSV(text){
+    text=String(text).replace(/^﻿/,"");
+    var rows=[], row=[], field="", q=false, c;
+    for(var i=0;i<text.length;i++){
+      c=text[i];
+      if(q){
+        if(c==='"'){ if(text[i+1]==='"'){field+='"';i++;} else q=false; }
+        else field+=c;
+      } else if(c==='"'){ q=true; }
+      else if(c===','){ row.push(field); field=""; }
+      else if(c==='\n'){ row.push(field); rows.push(row); row=[]; field=""; }
+      else if(c==='\r'){ if(text[i+1]!=='\n'){ row.push(field); rows.push(row); row=[]; field=""; } }
+      else field+=c;
     }
+    if(field!==""||row.length){ row.push(field); rows.push(row); }
+    if(!rows.length) return [];
+    var headers=rows[0].map(function(h){return String(h).trim();});
+    var out=[];
+    for(var r=1;r<rows.length;r++){
+      if(rows[r].length===1 && rows[r][0]==="") continue;
+      var o={}; headers.forEach(function(h,idx){ o[h]=rows[r][idx]!=null?rows[r][idx]:""; });
+      out.push(o);
+    }
+    return out;
   }
 
   function ingest(data, name){
@@ -676,7 +714,7 @@ if(typeof document!=="undefined"){
   }
 
   $("loadSample").addEventListener("click",function(){
-    Papa.parse(SAMPLE_CSV.trim(),{header:true,skipEmptyLines:true,complete:function(res){ ingest(res.data,"sample-products.csv"); }});
+    ingest(parseCSV(SAMPLE_CSV.trim()), "sample-products.csv");
   });
 
   $("toMap").addEventListener("click",function(){ buildMapUI(); show(2); });
@@ -783,4 +821,47 @@ if(typeof document!=="undefined"){
   });
 
   function validationCSV(){
-    var v=state.va
+    var v=state.validation, rows=[["Severity","Product","Type","Message"]];
+    v.errors.forEach(function(e){rows.push(["Error",e.product,e.type,e.msg]);});
+    v.warnings.forEach(function(w){rows.push(["Warning",w.product,w.type,w.msg]);});
+    return csvFromArray(rows);
+  }
+  function seoCSV(){
+    var rows=[["Title","Vendor","Meta Title","MT Length","Meta Description","MD Length","Tags","Product Type","Google Category"]];
+    state.products.forEach(function(p){
+      var s=p.seo;
+      rows.push([p.title,p.vendor,s.metaTitle,s.metaTitle.length,s.metaDescription,s.metaDescription.length,s.tags.join(", "),s.productType,s.googleCategory]);
+    });
+    return csvFromArray(rows);
+  }
+  function mappingCSV(){
+    var rows=[["Source Column","Shopify Field","Confidence %"]];
+    state.headers.forEach(function(h){ var m=state.mapping[h]; rows.push([h,m.shopify_field,m.confidence]); });
+    return csvFromArray(rows);
+  }
+  function csvFromArray(arr){
+    return arr.map(function(r){return r.map(function(v){v=(v==null?"":String(v));return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(",");}).join("\r\n");
+  }
+  function download(name, text){
+    var blob=new Blob([text],{type:"text/csv;charset=utf-8;"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  }
+
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function trunc(s,n){s=String(s==null?"":s);return s.length>n?s.slice(0,n)+"…":s;}
+
+  var SAMPLE_CSV=[
+    "Item Name,Brand,Category,Description,SKU,Color,Size,Regular Price,Sale Price,Stock,Image URL,Gallery Images,Weight",
+    'Classic Cotton Tee,Northwind,Apparel > T-Shirts,"<div style=""color:red"">Soft <b>100% cotton</b> tee.</div>",NW-TEE-RED-S,Red,S,29.99,24.99,12,https://cdn.example.com/tee-red.jpg,https://cdn.example.com/tee-red-2.jpg|https://cdn.example.com/tee-red-3.jpg,180',
+    "Classic Cotton Tee,Northwind,Apparel > T-Shirts,Soft 100% cotton tee.,NW-TEE-RED-M,Red,M,29.99,24.99,8,https://cdn.example.com/tee-red.jpg,,180",
+    "Classic Cotton Tee,Northwind,Apparel > T-Shirts,Soft 100% cotton tee.,NW-TEE-BLU-S,Blue,S,29.99,,5,https://cdn.example.com/tee-blue.jpg,,180",
+    "Premium Leather Wallet,Hartfield,Accessories > Wallets,Full-grain leather bifold wallet.,HF-WAL-BRN,Brown,,89.00,69.00,20,https://cdn.example.com/wallet.jpg,,150",
+    "Wireless Earbuds Pro,SonicWave,Electronics > Audio,Noise-cancelling wireless earbuds with 30h battery.,SW-EB-PRO,,,149.00,,40,https://cdn.example.com/earbuds.jpg,https://cdn.example.com/earbuds-2.jpg,60"
+  ].join("\n");
+})();
+}
+</script>
+</body>
+</html>
